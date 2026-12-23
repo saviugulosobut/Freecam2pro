@@ -1,5 +1,6 @@
 package io.github.saviugulosobut.freecam;
 
+import io.github.saviugulosobut.freecam.config.FreecamConfig;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -15,9 +16,9 @@ public final class FreecamController {
     private boolean controllingPlayer;
     private boolean holdSneak;
     private Vec3 position = Vec3.ZERO;
+    private Vec3 velocity = Vec3.ZERO;
     private float yaw;
     private float pitch;
-    private double speed = 10.0;
     private long lastFrame;
     private ClientLevel level;
     private LocalPlayer player;
@@ -46,6 +47,7 @@ public final class FreecamController {
         player = client.player;
         level = client.level;
         position = player.getEyePosition();
+        velocity = Vec3.ZERO;
         yaw = player.getYRot();
         pitch = player.getXRot();
         holdSneak = player.isShiftKeyDown();
@@ -79,34 +81,46 @@ public final class FreecamController {
     public void toggleControlPlayer(Minecraft client) {
         if (active) {
             controllingPlayer = !controllingPlayer;
+            velocity = Vec3.ZERO;
             message(client, controllingPlayer ? "Controlando o personagem" : "Controlando a câmera");
         }
     }
 
     public void tick(Minecraft client) {
-        if (active && (client.level != level || client.player != player
-                || !player.isAlive() || player.hurtTime > 0)) {
+        if (!active) {
+            return;
+        }
+        boolean invalid = client.level != level || client.player != player || !player.isAlive();
+        if (invalid || (FreecamClient.config().disableOnDamage && player.hurtTime > 0)) {
             disable(client);
         }
     }
 
     public void look(double deltaYaw, double deltaPitch) {
-        yaw += (float) (deltaYaw * 0.15);
-        pitch = Mth.clamp(pitch + (float) (deltaPitch * 0.15), -90f, 90f);
+        double sensitivity = FreecamClient.config().sensitivity * 0.15;
+        yaw += (float) (deltaYaw * sensitivity);
+        pitch = Mth.clamp(pitch + (float) (deltaPitch * sensitivity), -90f, 90f);
     }
 
     public void adjustSpeed(Minecraft client, double scroll) {
-        speed = Mth.clamp(speed * Math.pow(1.15, scroll), 1.0, 100.0);
-        message(client, String.format("Velocidade: %.1f blocos/s", speed));
+        FreecamConfig config = FreecamClient.config();
+        config.speed = Mth.clamp(config.speed * Math.pow(1.15, scroll), 1.0, 100.0);
+        message(client, String.format("Velocidade: %.1f blocos/s", config.speed));
+        FreecamClient.saveConfig();
     }
 
     public void updateMovement(Minecraft client) {
         long now = System.nanoTime();
         double seconds = Math.min((now - lastFrame) / 1.0e9, 0.1);
         lastFrame = now;
-        if (client.isPaused() || client.screen != null || controllingPlayer) {
+        if (client.isPaused()) {
             return;
         }
+        if (client.screen != null || controllingPlayer) {
+            velocity = Vec3.ZERO;
+            return;
+        }
+        FreecamConfig config = FreecamClient.config();
         Options o = client.options;
         double forward = axis(o.keyUp.isDown(), o.keyDown.isDown());
         double left = axis(o.keyLeft.isDown(), o.keyRight.isDown());
@@ -115,11 +129,20 @@ public final class FreecamController {
         Vec3 direction = new Vec3(
                 -Math.sin(rad) * forward + Math.cos(rad) * left,
                 up,
-                Math.cos(rad) * forward + Math.sin(rad) * left);
-        if (direction.lengthSqr() > 0) {
-            double step = speed * (o.keySprint.isDown() ? 3 : 1) * seconds;
-            position = position.add(direction.normalize().scale(step));
+                Math.cos(rad) * forward + Math.sin(rad) * left).normalize();
+
+        double speed = config.speed;
+        if (o.keySprint.isDown()) {
+            speed *= config.boostMultiplier;
         }
+        if (FreecamClient.slowDown()) {
+            speed *= config.slowMultiplier;
+        }
+        Vec3 target = new Vec3(direction.x * speed, direction.y * speed * config.verticalSpeed, direction.z * speed);
+        velocity = config.acceleration
+                ? velocity.lerp(target, 1 - Math.exp(-config.accelerationRate * seconds))
+                : target;
+        position = position.add(velocity.scale(seconds));
     }
 
     private static double axis(boolean positive, boolean negative) {

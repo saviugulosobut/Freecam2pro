@@ -28,7 +28,8 @@ public abstract class MouseHandlerMixin {
     private void freecam2pro$scroll(long window, double xOffset, double yOffset, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
         FreecamController freecam = FreecamClient.freecam();
-        if (client.screen == null && freecam.isActive() && !freecam.isControllingPlayer() && yOffset != 0) {
+        if (client.screen == null && freecam.isActive() && !freecam.isControllingPlayer()
+                && FreecamClient.config().scrollChangesSpeed && yOffset != 0) {
             freecam.adjustSpeed(client, Math.signum(yOffset));
             ci.cancel();
         }

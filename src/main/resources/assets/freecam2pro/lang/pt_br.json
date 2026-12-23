@@ -1,5 +1,9 @@
 {
   "key.category.freecam2pro.main": "Freecam2 Pro",
   "key.freecam2pro.toggle": "Ligar/desligar Freecam",
-  "key.freecam2pro.control_player": "Alternar controle (câmera/personagem)"
+  "key.freecam2pro.config": "Abrir configurações",
+  "key.freecam2pro.esp": "Ligar/desligar ESP",
+  "key.freecam2pro.radar": "Ligar/desligar radar",
+  "key.freecam2pro.control_player": "Alternar controle (câmera/personagem)",
+  "key.freecam2pro.slow": "Voar devagar"
 }
