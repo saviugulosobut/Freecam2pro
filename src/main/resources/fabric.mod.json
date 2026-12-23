@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "freecam2pro",
+  "version": "${version}",
+  "name": "Freecam2 Pro",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.saviugulosobut.freecam.FreecamClient"]
+  },
+  "mixins": ["freecam2pro.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

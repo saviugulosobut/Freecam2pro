@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.saviugulosobut.freecam.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["CameraMixin", "GameRendererMixin", "KeyboardInputMixin", "MinecraftMixin", "MouseHandlerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
